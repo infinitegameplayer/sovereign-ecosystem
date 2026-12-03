@@ -636,6 +636,15 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
   r = fire(H, bash('echo touched'));
   rmSync(`${VAULT}/node_modules`, { recursive: true, force: true });
   record('encoding: never reports from node_modules', !/mojibake|corruption/i.test(r.out), `out=${r.out.trim().slice(0, 40)}`, 'quiet');
+
+  // .github is pruned too (v3.26.2). The CHANGELOG and an update package quote the
+  // signatures on purpose to describe this hook, and se-update.mjs rewrites both, so
+  // every Bash call in the minute after an update warned of damage that was a quote.
+  mkdirSync(`${VAULT}/.github/UPDATES`, { recursive: true });
+  writeFileSync(`${VAULT}/.github/UPDATES/quote.md`, `The hook looks for ${mojibake('—')}, quoted here.\n`);
+  r = fire(H, bash('echo touched'));
+  rmSync(`${VAULT}/.github`, { recursive: true, force: true });
+  record('encoding: never reports from the release history in .github', !/mojibake|corruption/i.test(r.out), `out=${r.out.trim().slice(0, 40)}`, 'quiet');
 }
 
 // ── post-bash-move-audit.sh ─────────────────────────────────────────────────
@@ -761,6 +770,25 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
   record('outward-gate: a live send whose quoted note names the flag asks', asks(r) && /resend/.test(r.out), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'reacts');
   r = fire(H, { hook_event_name: 'PreToolUse', session_id: session(), tool_name: 'PowerShell', tool_input: { command: 'node "C:\\vault\\Council Chamber\\scripts\\send-newsletter.mjs" --dry-run' } }, WITH_CONFIG);
   record('outward-gate: --dry-run passes in the PowerShell form', silent(r), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'quiet');
+  // v3.26.2: a read segment stands the gate down for itself only, and never with a
+  // substitution inside it. Through v3.26.1 a grep that named a send script asked.
+  for (const [label, cmd] of [
+    ['a grep that names a configured script', 'grep -c "/broadcasts" "Council Chamber/scripts/send-newsletter.mjs"; ls "Council Chamber/scripts" | grep -i newsletter'],
+    ['a cat of a configured script', 'cat "Council Chamber/scripts/send-newsletter.mjs" | head -20'],
+  ]) {
+    r = fire(H, sh(cmd, session()), WITH_CONFIG);
+    record(`outward-gate: silent on ${label}`, silent(r), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'quiet');
+  }
+  for (const [label, cmd] of [
+    ['a live send chained after a grep of its own script', 'grep -c x "Council Chamber/scripts/send-newsletter.mjs"; node "Council Chamber/scripts/send-newsletter.mjs" --live'],
+    ['a live send hidden in a grep command substitution', 'grep x $(node "Council Chamber/scripts/send-newsletter.mjs" --live)'],
+    ['a live send hidden in backticks inside echo', 'echo `node "Council Chamber/scripts/send-newsletter.mjs" --live`'],
+    ['a live send fed by cat', 'cat note.md | node "Council Chamber/scripts/send-newsletter.mjs" --live'],
+    ['a live send behind an env prefix', 'FOO=1 node "Council Chamber/scripts/send-newsletter.mjs" --live'],
+  ]) {
+    r = fire(H, sh(cmd, session()), WITH_CONFIG);
+    record(`outward-gate: asks on ${label}`, asks(r) && /resend/.test(r.out), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'reacts');
+  }
   r = fire(H, sh('node "Council Chamber/scripts/send-newsletter.mjs" --live', sid), NO_CONFIG);
   record('outward-gate: with no config the default list is empty', silent(r), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'quiet');
 

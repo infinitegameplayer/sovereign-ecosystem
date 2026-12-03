@@ -43,7 +43,7 @@ Activate explicitly if you notice your AI stopping unnecessarily on routine erro
 ## Constraints
 
 - Never attempt to auto-fix errors blocked by governance hooks (e.g. `pre-tool-approval-gate.sh`). Surface those to the Sovereign.
-- Never auto-retry external API calls (image generation, transcription, CRM tools, etc.). Each call has cost or side effects.
+- Never auto-retry external API calls (image generation, transcription, CRM tools, etc.). Each call has cost or side effects. When the Sovereign approves a retry, read the destination first: a call that errored may have landed, and its outcome is unknown until that read (Governance Principles, Claim Integrity, the unknown-outcome face).
 - Never silently loop on a fix that is not working. Up to three fixes, each from a fresh diagnosis, then surface.
 - Structural file operations (move, rename, delete canonical files) that produce errors must always surface. Approval gates apply to the operation, not just the error.
 

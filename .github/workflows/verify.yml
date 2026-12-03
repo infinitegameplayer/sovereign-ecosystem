@@ -248,6 +248,16 @@ jobs:
             echo "  ok  $(basename "$f")"
           done
 
+      # Through v3.26.1 two hooks used grep -P, declare -A and timeout, none of
+      # which a stock Mac has. Both exited 0, so each read clean on a Mac while it
+      # checked nothing, and this Linux job was green the whole time. The check
+      # runs on any machine; the macOS job below is the real proof (v3.26.2).
+      - name: Shell portability checker positive control
+        run: node "Council Chamber/scripts/hooks/shell-portability-check.mjs" --selftest
+
+      - name: Hooks use nothing a stock Mac lacks
+        run: node "Council Chamber/scripts/hooks/shell-portability-check.mjs"
+
       - name: JSON parses
         run: |
           set -e
@@ -256,6 +266,36 @@ jobs:
             node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
             echo "  ok  $f"
           done
+
+  # A recipient on a Mac runs the hooks under /bin/bash 3.2 with BSD grep and no
+  # timeout. The runner image puts Homebrew's bash 5 and GNU tools first on PATH,
+  # which would hide exactly what this job exists to see, so the step rebuilds a
+  # stock PATH and proves it did before the suite runs (v3.26.2, issue #1).
+  mac:
+    name: Fire the hooks on a stock Mac shell
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Hooks positive control on a stock Mac shell
+        run: |
+          NODE_DIR="$(dirname "$(command -v node)")"
+          PATH="$NODE_DIR:/usr/bin:/bin:/usr/sbin:/sbin"
+          export PATH
+          echo "bash: $(bash --version | head -1)"
+          echo "timeout: $(command -v timeout || echo absent)  gtimeout: $(command -v gtimeout || echo absent)  perl: $(command -v perl || echo absent)"
+          if [ "$(uname)" = "Darwin" ]; then
+            # The control: a job that ran on bash 5 or found timeout tested a Mac
+            # nobody has, and its green would be a mood.
+            case "$(bash -c 'echo $BASH_VERSION')" in 3.*) ;; *) echo "not stock bash 3.2"; exit 1 ;; esac
+            if command -v timeout >/dev/null 2>&1; then echo "timeout on PATH, not a stock Mac"; exit 1; fi
+            if echo x | grep -P x >/dev/null 2>&1; then echo "grep -P works, not BSD grep"; exit 1; fi
+          fi
+          node "Council Chamber/scripts/hooks/hooks-selftest.mjs"
 
   hygiene:
     name: The floors hold
@@ -337,6 +377,22 @@ jobs:
       # when the code does. It read v3.11.0 while v3.15.0 was the Release, and
       # nothing noticed for four releases because no check read that line. The
       # newest CHANGELOG heading is the fact; AGENTS.md has to agree with it.
+      # A Windows recipient with core.autocrlf=true (Git for Windows' default)
+      # checks every text file out with CRLF unless .gitattributes pins it. A hook
+      # with CRLF line endings fails in bash on its first line, and a guard that
+      # cannot start guards nothing. CI runs on Linux, where this never shows.
+      - name: Every script is pinned to LF on a Windows checkout
+        run: |
+          total=$(git ls-files '*.sh' '*.mjs' '*.js' | wc -l)
+          bad=$(git ls-files '*.sh' '*.mjs' '*.js' | git check-attr --stdin eol | grep -v ': eol: lf$' || true)
+          if [ "$total" -eq 0 ]; then echo "No scripts found, which is a wrong root."; exit 1; fi
+          if [ -n "$bad" ]; then
+            echo "Not pinned to LF, so a CRLF checkout breaks them on Windows:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "  ok  $total scripts pinned to LF"
+
       - name: AGENTS.md names the current release
         run: |
           latest=$(grep -m1 -oE "^## v[0-9]+\.[0-9]+\.[0-9]+" .github/CHANGELOG.md | sed 's/^## //')

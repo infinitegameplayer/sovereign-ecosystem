@@ -258,6 +258,12 @@ _Date-stamped entries for harvest decisions and calibration findings that emerge
 
 > Also installs standalone from https://www.infinitegameos.io/skills/source-harvest (dual-distribution: this copy lives in your vault, the public plugin updates independently).
 
+**2026-11-28, from the source ecosystem:** a local-first desktop AI assistant (MIT)
+
+**When the source's agents wrote its doctrine, judge it by its defaults.** About a fifth of the repo's commits carried an AI co-author line, and its doctrine read like the harvester's own law. Its defaults ran the other way: approval cards pressed by policy, a mode that skips every safety rule, a setting meant for the human alone and reachable over HTTP. Before crediting a guard, read the default value of every switch it sits behind and whether the default path is the gated one. A rhyme in the doctrine may be the model talking; the defaults are the author's.
+
+**List your own variants of a path before testing a harvested pattern on it.** The first build of the harvested pattern passed every case it was written with and failed open four ways on a variant the source does not have (one message sent to two lists). Every miss sat where the pattern met a workflow of the harvester's own. Name those variants first, then write the tests.
+
 **2026-10-20, second pass:** six more open-source Obsidian and Claude Code repos (four MIT, two ideas only)
 Adopt 0, Enrich 5, Defer 7, Ignore 32 (21 covered, 11 contrast). All approved and executed the same session.
 

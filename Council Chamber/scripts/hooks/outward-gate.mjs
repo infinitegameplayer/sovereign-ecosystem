@@ -170,6 +170,19 @@ function shellSegments(cmd) {
   return out;
 }
 
+// A segment that only reads text: its command is one of these and it carries no
+// command or process substitution, so a script name inside it is an argument, never
+// a run. Through v3.26.1 a grep that only named a configured send script asked as if
+// it sent, and an unattended run waiting on that ask stalls (v3.26.2). find, xargs,
+// sed and git stay out of the set: each can run a command of its own.
+const READ_ONLY_CMDS = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ls', 'cat', 'head', 'tail', 'wc', 'echo']);
+function readOnlySegment(text) {
+  if (/\$\(|`|<\(|>\(/.test(text)) return false;
+  const words = text.trim().split(/\s+/).filter((w) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
+  const cmd = (words[0] || '').replace(/^["']|["']$/g, '');
+  return READ_ONLY_CMDS.has(cmd);
+}
+
 function classify(payload, cfg) {
   const tool = String(payload.tool_name || '');
   const m = tool.match(/^mcp__(.+?)__(.+)$/);
@@ -196,7 +209,7 @@ function classify(payload, cfg) {
     // A dry run excuses only its own segment, and only as a bare word outside quotes.
     const hits = [];
     for (const seg of shellSegments(cmd)) {
-      if (seg.dry) continue;
+      if (seg.dry || readOnlySegment(seg.text)) continue;
       for (const [script, service] of Object.entries(cfg.outwardScripts)) {
         if (new RegExp(`(^|[\\\\/\\s"'])${escapeRe(script)}\\.mjs\\b`).test(seg.text)) hits.push({ service, act: `${script}.mjs`, quiet: false });
       }

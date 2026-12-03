@@ -30,6 +30,18 @@ VAULT_ROOT="${SOVEREIGN_VAULT_ROOT:-}"
 
 INPUT=$(cat)
 
+# Run a command with a time limit. timeout is GNU coreutils and absent on a stock
+# Mac, where "timeout 15 grep" failed as command not found and the audit saw no
+# references at all. gtimeout is Homebrew's name for it; perl's alarm is the
+# portable last resort and keeps the stall guard. (v3.26.2, issue #1.)
+run_limited() {
+  local secs="$1"; shift
+  if command -v timeout >/dev/null 2>&1; then timeout "$secs" "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then gtimeout "$secs" "$@"
+  else perl -e 'alarm shift; exec @ARGV or exit 127' "$secs" "$@"
+  fi
+}
+
 # With VAULT_ROOT unset, fall back to the working directory, which is the vault
 # root when hooks run under the AI interface. Narrow, never widen.
 SCOPE_ROOT="${VAULT_ROOT:-$PWD}"
@@ -163,7 +175,9 @@ while IFS= read -r SRC; do
     VAULT_REL="${VAULT_REL//\\//}"
   fi
 
-  declare -A SEEN_LINES
+  # declare -A needs bash 4 and a stock Mac ships bash 3.2, so seen lines are
+  # kept in a newline-framed string instead. (v3.26.2, issue #1.)
+  SEEN_LINES=$'\n'
   HITS=""
 
   # Primary pattern: vault-relative path wikilink. grep -F is safe because the
@@ -176,11 +190,11 @@ while IFS= read -r SRC; do
       FILE_NORM="${FILE_PART//\\//}"
       SRC_NORM="${SRC//\\//}"
       if [[ "$FILE_NORM" == "$SRC_NORM" ]]; then continue; fi
-      if [[ -z "${SEEN_LINES[$line]}" ]]; then
-        SEEN_LINES[$line]=1
+      if [[ "$SEEN_LINES" != *$'\n'"$line"$'\n'* ]]; then
+        SEEN_LINES="${SEEN_LINES}${line}"$'\n'
         HITS="${HITS}${line}"$'\n'
       fi
-    done < <(timeout 15 grep -rn -F "$GREP_PATTERN" "$SCOPE_ROOT" \
+    done < <(run_limited 15 grep -rn -F "$GREP_PATTERN" "$SCOPE_ROOT" \
       --include="*.md" \
       --exclude-dir=".git" \
       --exclude-dir="node_modules" \
@@ -197,11 +211,11 @@ while IFS= read -r SRC; do
       FILE_NORM="${FILE_PART//\\//}"
       SRC_NORM="${SRC//\\//}"
       if [[ "$FILE_NORM" == "$SRC_NORM" ]]; then continue; fi
-      if [[ -z "${SEEN_LINES[$line]}" ]]; then
-        SEEN_LINES[$line]=1
+      if [[ "$SEEN_LINES" != *$'\n'"$line"$'\n'* ]]; then
+        SEEN_LINES="${SEEN_LINES}${line}"$'\n'
         HITS="${HITS}${line}"$'\n'
       fi
-    done < <(timeout 15 grep -rn -F "$STEM" "$SCOPE_ROOT" \
+    done < <(run_limited 15 grep -rn -F "$STEM" "$SCOPE_ROOT" \
       --include="*.md" \
       --exclude-dir=".git" \
       --exclude-dir="node_modules" \

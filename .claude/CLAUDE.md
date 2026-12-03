@@ -140,6 +140,7 @@ Never report a publishing task as complete until all three states are confirmed.
 
 - **Relocation, fact and delivery:** the Move audit rule, the Fact Ratified sweep and Local, Submitted, Confirmed.
 - **Reporting:** label every finding by what was directly observed, never by an inferred cause. When the cause stands unverified, name the observation and say the cause is unknown.
+- **Unknown outcome:** an outward act that never answered is unknown, never failed. Read the destination before any retry, and a retry the Sovereign approves starts from that read.
 - **Carried item:** an open loop is verified when it is resurfaced, against a one-line done-check written at capture. Verdicts are three-state: `open`, `resolved`, `unverifiable`. Its stated scope is a claim too.
 - **Absence:** a successful action proves presence, and nothing observed from inside a running system proves absence. When reporting something absent, clean or safe, name the instrument, confirm its aim and say when it last demonstrated a failure. A claim of absence with no such instrument is reported as unverified.
 - **Attribution:** the Sovereign's exact words go inside quotation marks with the source named, and the AI interface's summary stays outside them. Outward documents carry their position, never their verbatim.

@@ -65,7 +65,10 @@ fi
 # node_modules are pruned, never walked: -not -path only hid them from the output
 # while find still walked every file inside them, which made the hook slow after
 # every shell call in a vault holding a project with its dependencies (v3.21.0).
-MODIFIED=$(find "$SCOPE_ROOT" \( -name .git -o -name node_modules \) -prune -o \
+# .github is pruned as well (v3.26.2): the CHANGELOG and an update package quote
+# these signatures to describe this hook, and the update script rewrites both, so
+# every shell call in the minute after an update warned of damage that was a quote.
+MODIFIED=$(find "$SCOPE_ROOT" \( -name .git -o -name node_modules -o -name .github \) -prune -o \
   -name "*.md" -newermt "60 seconds ago" -print \
   2>/dev/null)
 
@@ -85,11 +88,24 @@ fi
 # passed. Its plants are now the real bytes of a Windows-1252 round trip.
 PATTERN='â€\x{201D}|â€™|â€œ|â€\x9d|âœ\x{201C}|â€¦|Ã¢|Ã©|Ã¨|Ã¼'
 
+# Count lines matching PATTERN in one file. grep -P is GNU only: a stock Mac's
+# grep has no -P, the error went to /dev/null and every count read 0, so through
+# v3.26.1 this hook never warned on a Mac. perl reads the same pattern on every
+# platform; GNU grep -P stays as the fallback where perl is absent. (v3.26.2,
+# reported with a tested fix from a stock Mac in issue #1.)
+count_mojibake() {
+  if command -v perl >/dev/null 2>&1; then
+    perl -CSDA -e 'my ($p, $f) = @ARGV; open(my $h, "<", $f) or exit; my $n = 0; while (<$h>) { $n++ if /$p/ } print $n' "$PATTERN" "$1" 2>/dev/null
+  else
+    grep -cP "$PATTERN" "$1" 2>/dev/null # portable: the fallback where perl is absent
+  fi
+}
+
 FOUND=""
 while IFS= read -r file; do
   # grep -c prints "0" and still exits 1 on a no-match file, so a trailing
   # "|| echo 0" would append a second line. Default with parameter expansion.
-  HITS=$(grep -cP "$PATTERN" "$file" 2>/dev/null)
+  HITS=$(count_mojibake "$file")
   HITS=${HITS:-0}
   if [[ "$HITS" -gt 0 ]]; then
     FOUND="$FOUND\n  $file ($HITS occurrence(s))"

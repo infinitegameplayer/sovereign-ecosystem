@@ -6,6 +6,22 @@ Each entry corresponds to one publish cycle. For full implementation details, se
 
 ---
 
+## v3.26.2, 2026-12-02
+
+The Hooks Run Where You Are.
+
+**If you run this template on a Mac, apply this update.** Two warning hooks used `grep -P`, `declare -A` and `timeout`, none of which a stock Mac has, so each read clean there while it checked nothing. Neither blocks anything; no refusing guard was weakened. Reported from a real Mac in issue #1, with a tested fix.
+
+- Encoding damage and a moved note's leftover links are reported on a Mac again: perl for the count, a plain string for seen lines, a time limit that tries `timeout`, `gtimeout`, then perl.
+- CI now fires the hooks on a stock Mac shell, and `shell-portability-check.mjs` reads every hook for what a Mac lacks before a Mac ever runs it. Every script is checked as pinned to LF, so a Windows checkout cannot break a hook.
+- The outward gate stops asking when a `grep` or `cat` only names a send script you configured. A real send beside it still asks.
+- The encoding check skips `.github`, whose history quotes the damage on purpose, so an update no longer raises a false warning.
+- Claim Integrity gains the unknown-outcome face: an outward act that never answered is unknown, never failed, and the destination is read before any retry.
+
+Full detail and the implementation spec: `.github/UPDATES/2026-12-02-v3.26.2-the-hooks-run-where-you-are.md`.
+
+---
+
 ## v3.26.1, 2026-11-25
 
 What You Installed Counts.
