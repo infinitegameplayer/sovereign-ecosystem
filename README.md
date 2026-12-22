@@ -1,6 +1,8 @@
 # Sovereign Ecosystem
 
-The Sovereign Ecosystem is a local-first personal operating system for thinking, planning, creating and evolving with an AI interface.
+An Obsidian vault template for Claude Code (and Codex): a local-first personal operating system for thinking, planning, creating and evolving with an AI interface. Your files stay on your machine as plain markdown. Its skills, hooks and safety checks each ship with a test that proves they work.
+
+**Fifteen-minute start:** open this folder in Claude Code and say "read BOOTSTRAP.md and run it." You need Obsidian, Claude Code, Node.js and Git ([What You Will Need](#what-you-will-need)).
 
 It is built around one simple idea:
 your files are yours, your structure is yours and your AI should work inside your world rather than pulling you into someone else's.
