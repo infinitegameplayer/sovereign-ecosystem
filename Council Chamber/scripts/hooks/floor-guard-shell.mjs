@@ -19,10 +19,11 @@
 // a missing module as "could not parse" and falls back to a plain grep of the
 // raw payload, so a shell write to a trust anchor is surfaced either way.
 //
-// THE LIST. The same seven trust anchors as the .sh, suffix-matched on a
+// THE LIST. The same nine trust anchors as the .sh, suffix-matched on a
 // forward-slash path in any repo, case-insensitive: .claude/settings.json,
 // .claude/settings.local.json, .claude/CLAUDE.md, .mcp.json, .claude.json,
-// .claude/plugins/** and .vscode/tasks.json. Keep this list and the regex in
+// .claude/plugins/**, .vscode/tasks.json, Council Chamber/scripts/hooks/* and
+// .claude/projects/*/memory/*.md (the last two since v3.27.0). Keep this list and the regex in
 // pre-write-floor-guard.sh in step: a name in one and not the other is a gap.
 //
 // BASH. A segment surfaces when it writes a guarded path through sed -i, perl
@@ -74,6 +75,10 @@ const GUARDED = [
   /(^|\/)\.claude\.json$/i,
   /(^|\/)\.claude\/plugins\/.+$/i,
   /(^|\/)\.vscode\/tasks\.json$/i,
+  // v3.27.0: the hooks folder (the enforcement surface itself) and every
+  // auto-memory file, the MEMORY.md index included.
+  /(^|\/)Council Chamber\/scripts\/hooks\/[^/]+$/i,
+  /(^|\/)\.claude\/projects\/[^/]+\/memory\/[^/]+\.md$/i,
 ];
 
 // Directories that hold a guarded file. Removing or moving one removes the
@@ -82,6 +87,8 @@ const GUARDED_DIRS = [
   /(^|\/)\.claude$/i,
   /(^|\/)\.claude\/plugins(\/.+)?$/i,
   /(^|\/)\.vscode$/i,
+  /(^|\/)Council Chamber(\/scripts(\/hooks)?)?$/i,
+  /(^|\/)\.claude\/projects(\/[^/]+(\/memory)?)?$/i,
 ];
 
 // Directories whose every file is a trust anchor, or near enough that a copy or
@@ -91,6 +98,8 @@ const LANDING_DIRS = [
   /(^|\/)\.claude$/i,
   /(^|\/)\.claude\/plugins(\/.+)?$/i,
   /(^|\/)\.vscode$/i,
+  /(^|\/)Council Chamber\/scripts\/hooks$/i,
+  /(^|\/)\.claude\/projects\/[^/]+\/memory$/i,
 ];
 
 let raw = '';

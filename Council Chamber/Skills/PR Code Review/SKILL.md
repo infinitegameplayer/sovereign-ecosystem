@@ -194,6 +194,8 @@ If issues remain after filtering, post a PR comment using `gh pr comment`. Follo
 
 Read [[Council Chamber/Skills/PR Code Review/references/comment-template]] and follow it at this step.
 
+**The comment closes with what the review did not check.** This skill never builds, runs tests or typechecks (Constraints), so every posted comment says so in its `Not checked:` line, the last line before the attribution footer, and names who does own each thing left unread: the repo's pull request workflow where it runs the suite, otherwise the author's own run. A live check belongs to the author. A lens that could not run is named there too. A check left out by choice carries its reason in the same line. A comment that lists only its findings reads as covering what it never looked at (Claim Integrity, absence).
+
 **Link format rules:**
 - Full SHA required, not abbreviated
 - Use `gh pr view --json headRefOid` to get the full SHA. Do not construct it from shell expansion

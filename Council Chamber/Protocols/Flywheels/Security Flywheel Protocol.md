@@ -15,6 +15,9 @@ Purpose: Run layered security checks on-demand and during Meta-Governance Audit.
 
 Governed by: [[Council Chamber/Governance/Flywheel Integration Standard]]
 
+## Scope
+The vault's governance, containers and access boundaries, plus backup and restore. Web discoverability is outside it unless it crosses into account compromise, exposed credentials or a broken redirect chain.
+
 ## Triggers
 - Manual Security Check Skill (monthly-ish or when needed).
 - Meta-Governance Audit cycle.

@@ -113,6 +113,18 @@ const OUTWARD_COMMANDS = [
   { re: new RegExp(`${CMD_START}(npx\\s+)?wrangler(\\.cmd)?\\s+(deploy|publish|versions\\s+deploy)\\b`, 'i'), service: 'cloudflare', quiet: true },
   { re: new RegExp(`${CMD_START}(npx\\s+)?vercel(\\.cmd)?\\s+(deploy|--prod|promote)\\b`, 'i'), service: 'vercel', quiet: true },
   { re: new RegExp(`${CMD_START}npm\\s+run\\s+deploy${CMD_END}`, 'i'), service: 'deploy', quiet: true },
+  // GitHub CLI writes (v3.27.0). A comment, release, gist, secret or raw REST
+  // write through gh reached GitHub with no gate in the way, since no entry named
+  // a gh verb. These ask once per session as one service, github. The pull request
+  // verbs a working session runs every time (create, merge, edit, ready, close,
+  // reopen) and issue edit and close are quiet: logged, never asked. Reads pass in
+  // silence: view, list, diff, checks, status, run view and watch, a bare gh api.
+  { re: /(^|[\s;&|("'])gh(\.exe)?\s+(issue\s+(create|comment|reopen|delete|transfer|lock|unlock|pin|unpin|develop)|pr\s+(comment|review)|repo\s+(create|delete|edit|rename|archive|unarchive|fork|sync|set-default|deploy-key\s+(add|delete))|release\s+(create|delete|delete-asset|edit|upload)|gist\s+(create|edit|delete|rename)|secret\s+(set|delete|remove)|variable\s+(set|delete)|workflow\s+(run|enable|disable)|run\s+(rerun|cancel|delete)|label\s+(create|edit|delete|clone)|cache\s+delete|ssh-key\s+(add|delete)|gpg-key\s+(add|delete))\b/i, service: 'github' },
+  // gh api writes: an explicit write method, or a field or input flag with no
+  // explicit GET (gh api turns a request with fields into a POST by itself).
+  { re: /(^|[\s;&|("'])gh(\.exe)?\s+api\b[^\n]*?\s(-X\s*|--method[\s=]+)["']?(POST|PUT|PATCH|DELETE)\b/i, service: 'github' },
+  { re: /(^|[\s;&|("'])gh(\.exe)?\s+api\b(?![^\n]*\s(-X\s*|--method[\s=]+)["']?GET\b)[^\n]*?\s(-f|-F|--field|--raw-field|--input)(?=[\s=]|$)/i, service: 'github' },
+  { re: /(^|[\s;&|("'])gh(\.exe)?\s+(pr\s+(create|merge|edit|ready|close|reopen)|issue\s+(edit|close))\b/i, service: 'github', quiet: true },
 ];
 
 // Throws on a config that exists but is unusable; the caller turns that into exit 2.

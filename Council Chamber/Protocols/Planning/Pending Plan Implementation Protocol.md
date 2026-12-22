@@ -250,6 +250,7 @@ Additional required sections:
 - **`Risks`** (both tiers). Each risk names the unit or step whose test exercises it, or it is cut. A risk with no test is a worry. One with a test is a plan. `Risk Level` stays as the one-word rating.
 - **Authority.** `Proposed Changes` opens with one line naming what wins when the plan and its sources disagree (for example: "If this plan and its source design disagree, the design wins"). A conflict found during execution is then raised by the rule in Implementation Workflow step 5, never settled quietly.
 - **Decisions say what holds if unanswered,** for technical forks the AI owns only (a library choice, an internal default, an order of work). The `Decision Point` names the default the work proceeds on if the Sovereign does not answer, so the build never waits on it. Never for the Sovereign's own decisions: copy, price, money, plan status, the Permanent Floor. Those wait for their word.
+- **A ruling is written where its question stands** (v3.27.0). When the Sovereign answers an open question or a `Decision Point`, the answer goes under that question, dated, with their words in quotation marks, and the question's original text stays. The Activity Log entry points to it, so the reasoning and the ruling sit side by side for the next reader.
 
 ## Relationship to Other Pending Plan Protocols
 - [[Council Chamber/Protocols/Planning/Pending Plan Progress Update Protocol]] is for breadcrumb updates and applicability changes (often via Session Closeout).

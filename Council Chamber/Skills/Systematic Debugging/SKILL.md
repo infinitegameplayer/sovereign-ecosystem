@@ -41,7 +41,7 @@ Before attempting any fix:
 
 1. **Read error messages carefully.** Stack traces, line numbers, error codes. They often contain the answer.
 
-2. **Reproduce consistently.** Can you trigger it reliably? What are the exact steps? If not reproducible, gather more data before guessing.
+2. **Reproduce consistently.** Can you trigger it reliably? What are the exact steps? If not reproducible, gather more data before guessing. For an intermittent failure, keep a tally before diagnosing: which runs failed, on which machine, how many of how many. The tally is the rate a fix is later held against. Then read the log of the other process in the exchange (the database, the server, the hook's caller), which often shows the interleaving the failing side cannot see.
 
 3. **Check recent changes.** What changed that could cause this? Git diff, recent commits, new integration configurations, environment changes.
 
@@ -99,7 +99,7 @@ Fix the root cause, not the symptom:
 
 2. **Implement a single fix.** Address the identified root cause. One change. No "while I'm here" improvements.
 
-3. **Verify the fix.** Does the test pass now? Are other things still working? Is the issue actually resolved?
+3. **Verify the fix.** Does the test pass now? Are other things still working? Is the issue actually resolved? A mitigation (a longer time limit, a retry, a wider bound) is a separate change from the single fix in step 2: either it was in place before, or it is added after the cause is fixed. Where one stands beside the fix, prove the fix without it: run the failing case with the mitigation removed or set too tight on purpose, before the fix and after. Otherwise the mitigation may be what passes, and the cause is hidden rather than fixed.
 
 4. **If the fix does not work:** Stop. Count how many fixes you have tried.
    - Fewer than 3: Return to Phase 1. Re-analyze with new information.

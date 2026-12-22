@@ -20,6 +20,8 @@ https://github.com/[owner]/[repo]/blob/[full-sha]/[path/to/file]#L[start]-L[end]
 
 [Link]
 
+Not checked: build, tests and typecheck (owner: the repo's pull request workflow if it runs them, otherwise the author's own run)[; anything else this round did not read, with its owner; any check left out by choice, with its reason].
+
 ---
 
 If no issues passed the filter, post:
@@ -29,6 +31,8 @@ If no issues passed the filter, post:
 ### Code review
 
 No issues found. Checked for bugs and CLAUDE.md compliance.
+
+Not checked: build, tests and typecheck (owner: the repo's pull request workflow if it runs them, otherwise the author's own run)[; anything else this round did not read, with its owner; any check left out by choice, with its reason].
 
 🤖 Generated with [Claude Code](https://claude.ai/code)
 

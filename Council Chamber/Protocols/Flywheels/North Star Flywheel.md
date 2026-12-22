@@ -4,6 +4,12 @@ Purpose: Define the pattern intelligence loop that turns recalibration into comp
 
 Governed by: [[Council Chamber/Governance/Flywheel Integration Standard]]
 
+Scope: Reads `Library/North Star.md` and its logs in `Vault (Archive)/North Star Logs/`, the newest four by default. It writes the Pattern Response Packet and edits neither the note nor the logs.
+
+Trigger: The Sovereign asks for the pattern read across their recalibration logs.
+
+Approval gate: Nothing moves until the Sovereign chooses from the Options Menu. A change to the North Star itself runs through the [[Council Chamber/Protocols/Flywheels/North Star Recalibration Protocol|Recalibration Protocol]].
+
 ## Inputs
 - The current North Star note.
 - The most recent North Star log.

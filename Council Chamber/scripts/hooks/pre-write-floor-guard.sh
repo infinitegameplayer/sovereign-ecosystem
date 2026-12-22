@@ -20,6 +20,10 @@
 # and .vscode/tasks.json into every repo it reaches, so they match in any
 # repo, not only this vault. settings.local.json joined in v3.19.1: it carries
 # the same permissions and hooks as settings.json, and the guard missed it.
+#   Council Chamber/scripts/hooks/*   (the enforcement surface itself)
+#   .claude/projects/*/memory/*.md    (every auto-memory file, the index included)
+# These two joined in v3.27.0. An edit to a hook changes what every guard does,
+# and a memory file is read into every session, so neither edit is silent.
 #
 # This is a surface-and-log guard, not a hard block. Sovereign-directed edits
 # to these files are legitimate, so the hook exits 0 and lets the edit
@@ -122,7 +126,7 @@ if [ "$TOOL_NAME" = "Write" ] || [ "$TOOL_NAME" = "Edit" ]; then
     print out
   }')
 
-  if printf '%s' "$NORM" | grep -qiE '\.claude/(settings\.json|settings\.local\.json|CLAUDE\.md)$|(^|/)\.mcp\.json$|(^|/)\.claude\.json$|(^|/)\.claude/plugins/.+$|(^|/)\.vscode/tasks\.json$'; then
+  if printf '%s' "$NORM" | grep -qiE '\.claude/(settings\.json|settings\.local\.json|CLAUDE\.md)$|(^|/)\.mcp\.json$|(^|/)\.claude\.json$|(^|/)\.claude/plugins/.+$|(^|/)\.vscode/tasks\.json$|(^|/)Council Chamber/scripts/hooks/[^/]+$|(^|/)\.claude/projects/[^/]+/memory/[^/]+\.md$'; then
     mkdir -p "$VAULT_ROOT/.runtime" 2>/dev/null
     TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "unknown")
     # NORM carries no backslashes, so a double quote is the one character to escape.
@@ -172,7 +176,7 @@ if [ "$TOOL_NAME" = "Bash" ] || [ "$TOOL_NAME" = "PowerShell" ]; then
     # slashes and look for any trust-anchor name, including a bare .claude or
     # .vscode directory, which an rm or mv takes with the files inside.
     FLAT=$(printf '%s' "$INPUT" | tr '\\' '/' | tr -s '/')
-    MATCH=$(printf '%s' "$FLAT" | grep -oiE '\.claude([^[:alnum:]_-]|$)|\.mcp\.json|\.vscode([^[:alnum:]_-]|$)' | head -1)
+    MATCH=$(printf '%s' "$FLAT" | grep -oiE '\.claude([^[:alnum:]_-]|$)|\.mcp\.json|\.vscode([^[:alnum:]_-]|$)|scripts/hooks([^[:alnum:]_-]|$)' | head -1)
     if [ -n "$MATCH" ]; then
       SHOWN=$(printf '%s' "$MATCH" | sed 's/"/\\"/g')
       printf '{"systemMessage":"TRUST-ANCHOR FILE EDIT: %s command names a trust-anchor path (%s). Matched by name without parsing, so it may only read it. Confirmation required. Surfaced, not blocked."}\n' "$TOOL_NAME" "$SHOWN"

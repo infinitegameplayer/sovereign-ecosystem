@@ -6,6 +6,23 @@ Each entry corresponds to one publish cycle. For full implementation details, se
 
 ---
 
+## v3.27.0, 2026-12-21
+
+The Guards Watch Themselves.
+
+**If your AI sessions can run the GitHub CLI (`gh`), apply this update.** The outward gate named no `gh` verb, so a comment, a release, a secret or a raw API write reached GitHub with no ask. A comment or release is public the moment it lands.
+
+- GitHub writes through `gh` ask once a session. The pull request verbs a working session runs every time are logged and never asked. Reads pass.
+- An edit to a hook script or to an auto-memory file, `MEMORY.md` included, now surfaces like a settings edit: shown and logged, never blocked.
+- `quote-check.mjs` fails a cut quote whose pieces are out of order, a cut that drops a negation and a one-word piece. All three passed before.
+- The routing codex's audit-sweep model, dead on OpenRouter since late November, is replaced by two models that passed known-answer dispatches.
+- The move audit reads a path written with escaped spaces. The trust anchor says memory is advisory, so a binding rule lives in `.claude/CLAUDE.md`.
+- Doctrine: ten build, test and review rules; outside consumers on a move; flywheel scopes; review comments name what they did not check.
+
+Full detail and the implementation spec: `.github/UPDATES/2026-12-21-v3.27.0-the-guards-watch-themselves.md`.
+
+---
+
 ## v3.26.2, 2026-12-02
 
 The Hooks Run Where You Are.

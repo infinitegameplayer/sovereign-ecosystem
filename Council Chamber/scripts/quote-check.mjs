@@ -18,15 +18,20 @@
 //
 // What it checks, and what it does not:
 //   - Quotations: text inside straight or curly double quotes, 12 characters or more.
-//     A quote with an ellipsis is split and every segment must be found.
+//     A quote with an ellipsis is split, and its segments must be found in order in
+//     one source. A cut fails when a segment is under two words (too-short) or when
+//     the text it drops holds a negation such as never, not or don't (cut-negation):
+//     a cut can turn a sentence into its opposite (v3.27.0).
 //   - Figures (--figures): money ($4,500), percentages (40%), and numbers of three or
 //     more digits. Each must appear in some source.
 //   - Matching ignores markdown emphasis, curly versus straight quotes, whitespace
 //     and case. A match that holds only when case is ignored is reported as `case`.
-//   - It checks occurrence, never meaning. A negation built from a source's own words
-//     passes. Say so whenever a clean run is reported.
+//   - Beyond the cut checks, it checks occurrence, never meaning. A paraphrase, or a
+//     negation built from a source's own words without a cut, passes. Say so whenever
+//     a clean run is reported.
 //
-// Verdicts per item: found (names the source), case (found, case differs), missing.
+// Verdicts per item: found (names the source), case (found, case differs), missing,
+// cut-negation (names the source and the dropped text), too-short.
 // A source that cannot be read is reported as unreadable and never counted as clean.
 //
 // Usage:
@@ -129,22 +134,49 @@ async function loadSources(specs, skippedOut = []) {
   return loaded;
 }
 
+// A cut that drops one of these turns a sentence into its opposite. norm() has already
+// straightened curly apostrophes, so one list holds both forms of each contraction.
+// Pattern: RinDig/icm-architect scripts/quotes.py NEGATION (MIT), v3.27.0.
+const NEGATION = /\b(?:never|not|no|none|nothing|nobody|neither|nor|without|cannot|hardly)\b|\b\w+n't\b|\b(?:cant|dont|doesnt|didnt|isnt|arent|wasnt|werent|wont|wouldnt|shouldnt|couldnt)\b/i;
+
+// Segments must appear in order in one source, each after the last. Returns the text
+// each cut drops, or null when a segment is not found in order.
+function matchInOrder(segments, hay) {
+  let pos = 0;
+  const gaps = [];
+  for (let k = 0; k < segments.length; k++) {
+    const i = hay.indexOf(segments[k], pos);
+    if (i < 0) return null;
+    if (k > 0) gaps.push(hay.slice(pos, i));
+    pos = i + segments[k].length;
+  }
+  return gaps;
+}
+
 // A quotation's closing punctuation belongs to the sentence that quotes it, so a
-// trailing period or comma never decides a verdict.
+// trailing period or comma never decides a verdict. A cut quote is checked three
+// ways (v3.27.0): its segments in source order, no segment under two words, and no
+// dropped text holding a negation.
 function locate(item, sources) {
   const segments = norm(item).replace(/[.,;:!?]+$/, '').split(/\s*(?:\.\.\.|…)\s*/).filter(s => s.length > 0);
-  for (const src of sources) {
-    if (src.text === null) continue;
-    const hay = norm(src.text);
-    if (segments.every(s => hay.includes(s))) return { verdict: 'found', source: src.name };
+  if (segments.length > 1 && segments.some(s => s.split(' ').length < 2)) return { verdict: 'too-short', source: null };
+  let negationHit = null;
+  for (const [fold, verdict] of [[false, 'found'], [true, 'case']]) {
+    for (const src of sources) {
+      if (src.text === null) continue;
+      const hay = fold ? norm(src.text).toLowerCase() : norm(src.text);
+      const gaps = matchInOrder(fold ? segments.map(s => s.toLowerCase()) : segments, hay);
+      if (gaps === null) continue;
+      const dropped = gaps.find(g => NEGATION.test(g));
+      if (dropped) { negationHit ??= { verdict: 'cut-negation', source: src.name, dropped: dropped.trim().slice(0, 60) }; continue; }
+      return { verdict, source: src.name };
+    }
   }
-  for (const src of sources) {
-    if (src.text === null) continue;
-    const hay = norm(src.text).toLowerCase();
-    if (segments.every(s => hay.includes(s.toLowerCase()))) return { verdict: 'case', source: src.name };
-  }
-  return { verdict: 'missing', source: null };
+  return negationHit ?? { verdict: 'missing', source: null };
 }
+
+// Verdicts that fail a run. found and case pass.
+const FAILING = new Set(['missing', 'cut-negation', 'too-short']);
 
 export function runControls(sources) {
   const readable = sources.filter(s => s.text !== null && norm(s.text).length >= 40);
@@ -175,7 +207,7 @@ async function positiveControl() {
   const ok = (cond, msg) => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };
   try {
     const src = join(dir, 'source.md');
-    writeFileSync(src, 'The Sovereign said: "the price came from the game, not from worth" on the call.\nThe seat is $4,500 a month for 12 months.\nA **bold** phrase sits here.\n', 'utf8');
+    writeFileSync(src, 'The Sovereign said: "the price came from the game, not from worth" on the call.\nThe seat is $4,500 a month for 12 months.\nA **bold** phrase sits here.\nThe seat is never sold below cost and always priced from the game.\nOur team don’t sell the seat cheap to anyone at all.\n', 'utf8');
     const doc = [
       '---',
       'status: "a frontmatter value that must never be judged as a quote"',
@@ -189,6 +221,11 @@ async function positiveControl() {
       'Quoted with its own period: "on the call."',
       'Period only inside the quote: "the price came from the game, not from worth."',
       'Figures: $4,500 and $6,000.',
+      // v3.27.0: three cuts the checker passed at exit 0 through v3.26.2.
+      'Order reversed: "not from worth ... the price came from the game".',
+      'Negation dropped: "The seat is ... sold below cost and always priced".',
+      'Contraction dropped: "Our team ... sell the seat cheap to anyone".',
+      'One-word segment: "the price came from the game ... on".',
     ].join('\n');
     const r = await check({ docText: doc, sourceSpecs: [src], figures: true });
     const by = t => r.items.find(i => i.text === t);
@@ -204,6 +241,10 @@ async function positiveControl() {
     ok(by('The seat is $4,500 a month for 12 months, ok.')?.verdict === 'missing', 'words added inside the quote still miss');
     ok(by('$4,500')?.verdict === 'found', 'a true figure is found');
     ok(by('$6,000')?.verdict === 'missing', 'a planted figure is missing');
+    ok(by('not from worth ... the price came from the game')?.verdict === 'missing', 'cut segments out of source order are missing');
+    ok(by('The seat is ... sold below cost and always priced')?.verdict === 'cut-negation', 'a cut that drops "never" fails as cut-negation');
+    ok(by('Our team ... sell the seat cheap to anyone')?.verdict === 'cut-negation', "a cut that drops a curly-apostrophe contraction (don't) fails as cut-negation");
+    ok(by('the price came from the game ... on')?.verdict === 'too-short', 'a one-word segment in a cut fails as too-short');
     const bad = await check({ docText: doc, sourceSpecs: [join(dir, 'does-not-exist.md')] });
     ok(!bad.controls.ok && bad.items.length === 0, 'an unreadable source fails the controls and judges nothing');
     const empty = await check({ docText: doc, sourceSpecs: [], sources: [{ name: 'x', text: NONCE + ' padding padding padding padding' }] });
@@ -255,12 +296,12 @@ async function main() {
     for (const u of r.unreadable) console.log(`UNREADABLE  ${u.name}  (${u.error})`);
     for (const s of r.skipped) console.log(`SKIPPED  ${s.dir}  ${s.count} file(s) not read (${s.exts.join(' ')}). A miss may live there: name the file as its own --source.`);
     if (!r.controls.ok) { console.log('Instrument untrusted. Nothing judged.'); process.exit(2); }
-    for (const i of r.items) console.log(`${i.verdict.toUpperCase().padEnd(8)} ${i.kind.padEnd(6)} ${i.text}${i.source ? `  <- ${i.source}` : ''}`);
-    const missing = r.items.filter(i => i.verdict === 'missing').length;
-    console.log(`\n${r.items.length - missing}/${r.items.length} found. Occurrence only: meaning is not checked.`);
+    for (const i of r.items) console.log(`${i.verdict.toUpperCase().padEnd(8)} ${i.kind.padEnd(6)} ${i.text}${i.source ? `  <- ${i.source}` : ''}${i.dropped ? `  (the cut drops: ${i.dropped})` : ''}`);
+    const failing = r.items.filter(i => FAILING.has(i.verdict)).length;
+    console.log(`\n${r.items.length - failing}/${r.items.length} found. Cuts are checked for order and dropped negations; paraphrase and meaning are not checked.`);
   }
   if (!r.controls.ok) process.exit(2);
-  process.exit(r.items.some(i => i.verdict === 'missing') || r.unreadable.length > 0 ? 1 : 0);
+  process.exit(r.items.some(i => FAILING.has(i.verdict)) || r.unreadable.length > 0 ? 1 : 0);
 }
 
 // Run only when executed directly, so the exports stay importable.

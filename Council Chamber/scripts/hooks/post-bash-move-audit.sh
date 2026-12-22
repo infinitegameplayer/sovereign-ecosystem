@@ -88,6 +88,15 @@ MD_SOURCES=$(printf '%s' "$COMMAND" | node -e "
       var inDouble = false;
       for (var i = 0; i < seg.length; i++) {
         var ch = seg[i];
+        // A backslash escapes as bash reads it (v3.27.0): anything outside quotes,
+        // only \" \\\\ \$ and a backtick inside double quotes, nothing inside single.
+        // Without this, Council\\ Chamber split in two and the move went unaudited.
+        if (ch === '\\\\' && !inSingle && i + 1 < seg.length) {
+          var nx = seg[i + 1];
+          if (!inDouble || nx === '\"' || nx === '\\\\' || nx === '\$' || nx === '\`') {
+            cur += nx; i++; continue;
+          }
+        }
         if (ch === \"'\" && !inDouble) {
           inSingle = !inSingle;
         } else if (ch === '\"' && !inSingle) {

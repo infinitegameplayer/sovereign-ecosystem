@@ -4,6 +4,12 @@ Purpose: Define how the North Star is recalibrated without fragmentation, overwh
 
 Governed by: [[Council Chamber/Governance/Flywheel Integration Standard]]
 
+Scope: One section of `Library/North Star.md` per session, and the one log that session writes.
+
+Trigger: Resonance, never a calendar: a section that feels moved, or one of the warning signs below.
+
+Approval gate: An edit lands only when the Sovereign confirms it at step 5: "Does this feel accurate and alive?"
+
 ## Core Principles
 - Single-thread depth: one section at a time.
 - Structure before refinement.

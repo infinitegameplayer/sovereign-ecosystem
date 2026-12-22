@@ -38,6 +38,8 @@ On a fresh download the Primer holds your onboarding orientation and points you 
 
 You have a persistent, file-based memory system at `~/.claude/projects/[encoded-cwd]/memory/`. This supplements vault-canonical records. It does not replace them.
 
+**Memory is advisory, so a rule never lives only there.** Since Claude Code 2.1.348 the memory index is advisory: the session reads it as background, not as an instruction it must follow. A rule the session must always keep goes in this file or in `.claude/rules/`, and memory may point to it. A correction saved as a `feedback` memory that should bind every session is moved here.
+
 **Architecture (modular index pattern):**
 - `MEMORY.md` is a thin index only: links and one-line descriptions, kept under 200 lines. Never write memory content directly into it.
 - Each memory lives in its own file (e.g., `user_role.md`, `feedback_tone.md`) with this frontmatter:

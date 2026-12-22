@@ -6,6 +6,7 @@ Run the Ecosystem Update Check Skill to discover which updates apply to your bui
 
 | Date | Type | Optional | Slug | Title |
 |---|---|---|---|---|
+| 2026-12-21 | core | no | v3.27.0-the-guards-watch-themselves | v3.27.0 The Guards Watch Themselves. GitHub Writes Ask, Edits to the Hooks and to Memory Surface and a Cut Quote Cannot Turn Into Its Opposite |
 | 2026-12-02 | core | no | v3.26.2-the-hooks-run-where-you-are | v3.26.2 The Hooks Run Where You Are. Two Warnings Reach a Stock Mac, CI Fires on One and a Read Stops Asking |
 | 2026-11-25 | core | no | v3.26.1-what-you-installed-counts | v3.26.1 What You Installed Counts. The First Update Check Starts From Your Version |
 | 2026-11-25 | core | no | v3.26.0-the-channel-opens | v3.26.0 The Channel Opens. The Update Check Reaches Its Updates, the Browser Fetcher Stays Off Your Network and the Trust Anchor Gets Lighter |

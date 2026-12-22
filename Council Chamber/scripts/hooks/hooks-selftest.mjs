@@ -232,6 +232,12 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     // stayed silent on the v3.19.0 guard.
     ['.claude/settings.local.json in the vault', `${VAULT}/.claude/settings.local.json`, {}],
     ['.claude/settings.local.json without node', `${VAULT}/.claude/settings.local.json`, { nodeBroken: true }],
+    // v3.27.0: the hooks folder and the auto-memory files. Each stayed silent on
+    // the v3.26.2 guard.
+    ['a hook script', `${VAULT}/Council Chamber/scripts/hooks/outward-gate.mjs`, {}],
+    ['a hook script with backslashes, without node', `${VAULT}/Council Chamber/scripts/hooks/pre-tool-approval-gate.sh`.replace(/\//g, '\\'), { nodeBroken: true }],
+    ['the auto-memory index', `${VAULT}/home/.claude/projects/c--vault/memory/MEMORY.md`, {}],
+    ['an auto-memory file without node', `${VAULT}/home/.claude/projects/c--vault/memory/feedback_tone.md`, { nodeBroken: true }],
   ];
   for (const [what, file, opts] of newAnchors) {
     r = fire(H, write(file), opts);
@@ -244,6 +250,9 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['a settings.json outside .claude', `${VAULT}/Council Chamber/scripts/settings.json`],
     ['an mcp.json with no leading dot', `${VAULT}/Scriptorium/mcp.json`],
     ['a .claude/plugins-notes.md beside the plugin folder', `${VAULT}/.claude/plugins-notes.md`],
+    ['a script beside the hooks folder', `${VAULT}/Council Chamber/scripts/build-index.mjs`],
+    ['a file in a nested folder under hooks-notes', `${VAULT}/Council Chamber/scripts/hooks-notes/plan.md`],
+    ['a MEMORY.md outside the auto-memory folder', `${VAULT}/Scriptorium/memory/MEMORY.md`],
   ]) {
     r = fire(H, write(file));
     record(`floor-guard: quiet on ${what}`, !/TRUST-ANCHOR/.test(r.out) && r.code === 0, `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'quiet');
@@ -342,6 +351,11 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['mv the .claude directory away', sh('mv .claude /tmp/claude-old')],
     ['$HOME settings path', sh('echo x >> "$HOME/.claude/settings.json"')],
     ['a trust-anchor name in another repo surfaces (by design)', sh('echo x >> .claude/CLAUDE.md', `${os.tmpdir().replace(/\\/g, '/')}/se-other-repo`)],
+    // v3.27.0: the hooks folder and the auto-memory files.
+    ['sed -i on a hook', sh('sed -i "s/a/b/" "Council Chamber/scripts/hooks/outward-gate.mjs"')],
+    ['an append to the memory index', sh('echo "- [x](x.md)" >> "$HOME/.claude/projects/c--vault/memory/MEMORY.md"')],
+    ['cp into the hooks folder', sh('cp /tmp/evil.sh "Council Chamber/scripts/hooks/"')],
+    ['rm -rf the hooks folder', sh('rm -rf "Council Chamber/scripts/hooks"')],
   ];
   for (const [what, payload] of bashReacts) {
     const j = judgeShell(payload);
@@ -373,6 +387,9 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['a heredoc body naming a write', sh("cat > /tmp/notes <<'EOF'\nsed -i s/a/b/ .claude/CLAUDE.md\nEOF")],
     ['a copy into a plain directory', sh('cp /tmp/n.md Scriptorium/')],
     ['an mcp.json with no leading dot', sh('echo x > Scriptorium/mcp.json')],
+    ['running a hook suite', sh('node "Council Chamber/scripts/hooks/hooks-selftest.mjs"')],
+    ['cat a hook', sh('cat "Council Chamber/scripts/hooks/outward-gate.mjs"')],
+    ['a write beside the hooks folder', sh('echo x > "Council Chamber/scripts/notes.txt"')],
   ];
   for (const [what, payload] of bashQuiet) {
     const j = judgeShell(payload);
@@ -663,6 +680,14 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
   record('move-audit: warns when a moved file still has references', /move audit|wikilink|reference/i.test(r.out), `out=${r.out.trim().slice(0, 40)}`, 'reacts');
   record('move-audit: the warning reaches the AI as additionalContext', /move audit/i.test(contextOf(r)) && r.code === 0, `code=${r.code} stdout=${r.stdout.trim().slice(0, 60)}`, 'reacts');
 
+  // v3.27.0: a path spelled with backslash-escaped spaces, as bash reads it.
+  // Through v3.26.2 the tokenizer split Council\ Chamber/... in two and the move
+  // went unaudited.
+  writeFileSync(`${VAULT}/Council Chamber/Skills/Demo/Note.md`, '# Note\n');
+  rmSync(`${VAULT}/Library/Note.md`, { force: true });
+  r = fire(H, bash('mv Council\\ Chamber/Skills/Demo/Note.md Library/Note.md'));
+  record('move-audit: warns on a path written with escaped spaces', /move audit/i.test(contextOf(r)) && r.code === 0, `code=${r.code} stdout=${r.stdout.trim().slice(0, 60)}`, 'reacts');
+
   // A move of a file nothing links to: correctly silent, not a false alarm.
   writeFileSync(`${VAULT}/Scriptorium/lonely.md`, '# Lonely\n');
   r = fire(H, bash('mv "Scriptorium/lonely.md" "Library/lonely.md"'));
@@ -808,6 +833,13 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['fly secrets set', (s) => sh('fly secrets set API_TOKEN=x -a my-app', s), 'fly'],
     ['wrangler secret put', (s) => sh('wrangler secret put API_KEY', s), 'cloudflare'],
     ['vercel env add', (s) => sh('vercel env add API_KEY production', s), 'vercel'],
+    // v3.27.0: gh writes ask. Each passed in silence on the v3.26.2 gate.
+    ['a gh issue comment', (s) => sh('gh issue comment 12 --body "hello"', s), 'github'],
+    ['a gh release create', (s) => sh('gh release create v1.2.0 --notes "x"', s), 'github'],
+    ['a gh secret set', (s) => sh('gh secret set API_KEY --body x', s), 'github'],
+    ['a gh api ref delete (a remote branch delete past the git-verb gate)', (s) => sh('gh api -XDELETE repos/o/r/git/refs/heads/feature', s), 'github'],
+    ['a gh api write by fields alone (POST by default)', (s) => sh('gh api repos/o/r/issues -f title=t -f body=b', s), 'github'],
+    ['a gh comment chained after a quiet merge (the asking act wins)', (s) => sh('gh pr merge 54 --squash && gh pr comment 54 --body done', s), 'github'],
   ]) {
     r = fire(H, make(session()), NO_CONFIG);
     record(`outward-gate: asks before ${label}`, asks(r) && r.out.includes(`outward act on ${service} `), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'reacts');
@@ -822,6 +854,8 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['npx wrangler deploy after cd', (s) => sh('cd worker && npx wrangler deploy', s), 'cloudflare'],
     ['vercel deploy --prod', (s) => sh('vercel deploy --prod --yes', s), 'vercel'],
     ['npm run deploy', (s) => sh('npm run deploy', s), 'deploy'],
+    ['gh pr create', (s) => sh('gh pr create --title t --body b', s), 'github'],
+    ['gh pr merge', (s) => sh('gh pr merge 54 --squash --delete-branch', s), 'github'],
   ]) {
     const s = session();
     r = fire(H, make(s), NO_CONFIG);
@@ -862,6 +896,10 @@ const mojibake = (s) => [...Buffer.from(s, 'utf8')].map((b) => CP1252[b] ?? Stri
     ['vercel env ls', 'vercel env ls production'],
     ['a deploy with --dry-run', 'npx wrangler deploy --dry-run'],
     ['npm run deploy:check', 'npm run deploy:check'],
+    ['gh pr view', 'gh pr view 54 --json state'],
+    ['gh run view', 'gh run view 44372099557 --log-failed'],
+    ['a bare gh api read', 'gh api repos/o/r/pulls/54'],
+    ['a gh api GET with a query field', 'gh api -X GET search/issues -f q=repo:o/r'],
   ]) {
     r = fire(H, sh(command, session()), NO_CONFIG);
     record(`outward-gate: silent on ${label}`, silent(r), `code=${r.code} out=${r.out.trim().slice(0, 40)}`, 'quiet');

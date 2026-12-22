@@ -74,7 +74,7 @@ When the work visibly continues in a new session, the session ends without being
 **The shape:**
 
 1. **The opener line.** `Invoke AI Interface Activation.` then the work named precisely (plan, sitting, site) and the model if the Sovereign named one.
-2. **Context to load, and only this.** Exact paths, and the section or heading inside each file that matters. Name the section rather than the whole file whenever one exists.
+2. **Context to load, and only this.** Exact paths, and the section or heading inside each file that matters. Name the section rather than the whole file whenever one exists. Name the working document and, when a skill is mid-run, the skill step it resumes at, so the new session does not have to search for its place.
 3. **Already decided.** The rulings the next session inherits, one line each, so nothing gets re-litigated.
 4. **Work, in dependency order.** Step 0 is ground truth before a word is written. Each step names what it waits on.
 5. **Rules.** Only the constraints this work carries: lessons from the prior sitting, instruments to run, concurrency, model routing. Ecosystem-wide law is already loaded and is not restated.
@@ -84,6 +84,8 @@ Written for a reader with zero context. Paste-ready in a fenced block in the cha
 ## The Context Mark
 
 Either the Sovereign or the AI raises the context mark. The AI cannot see the context meter. It reads the work instead: past about 40 tool calls, or after a compaction, it names at the next phase boundary what remains and whether that fits in this session or rides a continuation prompt. When the Sovereign names a reading at or under half, the AI offers the close at the next boundary rather than opening new work. Together they choose between wrapping with breadcrumbs for a follow-on session and finishing in this one. When little work remains and the context is good, finishing here is fine.
+
+**Close before a long pause (v3.27.0).** When the work is at a natural break (a unit committed, a pull request posted, a plan step done) and a long pause is coming, the AI offers the close before the pause. A session picked up again after a long gap usually pays to load its whole context again, and a continuation prompt starts lighter.
 
 ## The Session Log Index (historical)
 

@@ -71,11 +71,15 @@ Operate on multiple fronts without contradiction. The ecosystem may simultaneous
 
 Applicable surfaces: parallel sub-agent spawning in research and end-of-week workflows, simultaneous collaboration and repository operations.
 
+**Two seats, one view (v3.27.0).** When an audit or draft reads one organization's material from a seat in another, whatever it says about the other organization's own rules is marked as a view, never a decision. What it asks of a person who holds more than one seat is split into one short list per seat.
+
 ### Saṃśraya: Strategic Fortification
 
 Build defensibly. Every external-facing action that creates an artifact, a publish record or a collaboration output should be logged, reversible and structurally sound. No force-push. No ad-hoc configuration. No personal credentials exposed. Resilience is the default. The ecosystem's external presence must be as defensible as its internal structure.
 
 Applicable surfaces: all skills. Backup state files, publish state tracking, commit hygiene, approval gates before any push.
+
+**What cannot enter a shared space stays in a local note, and the shared document says the note exists (v3.27.0).** The reader learns that a fact is held back without learning the fact, so the gap is never read as nothing there.
 
 ## Application Matrix
 
